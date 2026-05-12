@@ -1,0 +1,47 @@
+services:
+  platform_docker-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jucom-app
+    depends_on:
+      - platform_docker-db
+    ports:
+      - "8080:80"
+    environment:
+      APP_ENV: dev
+      APP_DEBUG: 1
+      DATABASE_URL: ${DATABASE_URL_DOCKER}
+    volumes:
+      - .:/var/www/html
+
+  platform_docker-db:
+    image: mysql:8.0
+    container_name: jucom-db
+    restart: unless-stopped
+    ports:
+      - "${MYSQL_PUBLISHED_PORT:-3307}:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-app_db}
+      MYSQL_USER: ${MYSQL_USER:-app_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+
+  platform_docker-phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: jucom-phpmyadmin
+    depends_on:
+      - platform_docker-db
+    restart: unless-stopped
+    ports:
+      - "${PHPMYADMIN_PUBLISHED_PORT:-8081}:80"
+    environment:
+      PMA_HOST: platform_docker-db
+      PMA_PORT: 3306
+      PMA_USER: ${PMA_USER:-root}
+      PMA_PASSWORD: ${PMA_PASSWORD}
+
+volumes:
+  db_data:
